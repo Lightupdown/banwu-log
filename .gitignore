@@ -1,0 +1,38 @@
+node_modules/
+dist/
+.DS_Store
+
+# 环境变量：只提交示例，绝不提交真实 .env
+.env
+.env.local
+.env.*
+!.env.example
+
+# 学生原始数据，严禁入库
+# 名单 Excel 含身份证号 / 家庭住址 / 家长电话等敏感信息
+*.xlsx
+*.xls
+
+# 数据目录（真实数据应放在 DATA_DIR，不在项目里）
+原始记录/
+学生档案/
+班级档案/
+配置/
+请假记录/
+违纪记录/
+积分记录/
+成绩/
+
+# 密钥 / 证书
+*.pem
+*.key
+*.p12
+
+# 日志与本地工具
+*.log
+server.log
+.playwright-mcp/
+.mimocode/
+.claude/
+导出/
+公开仓库/

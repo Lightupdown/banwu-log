@@ -1,0 +1,973 @@
+/* ===== 班级成长手册 — 全部样式（从 index.html 拆分） =====
+   结构：基础/组件（移动端优先）→ 打印 → 平板(≥768px) → 桌面(≥1024px 侧边栏布局) */
+
+/* ===== 设计令牌（第五轮·墨绿校园风）：全项目唯一取色处 ===== */
+:root {
+  --primary: #2F6B4F;        /* 墨绿主色 */
+  --primary-dark: #24573F;   /* 主色加深（按压/强调） */
+  --primary-soft: #E8F1EC;   /* 浅绿底 */
+  --bg: #F4F6F4;             /* 页面底 */
+  --card: #FFFFFF;           /* 卡片底 */
+  --text: #1C1C1E;           /* 主文字 */
+  --text-2: #6E726E;         /* 次要文字（白底 4.89 达 AA，浅灰底上改用 --text-3） */
+  --text-3: #5A5E5A;         /* 浅灰底（#E3E8E3）上的次要文字/占位符：5.31，--text-2 只有 3.94 */
+  --line: #E3E8E3;           /* 描边/分隔线 */
+  --danger: #B03A2E;         /* 降饱和红：扣分/预警/删除。
+                                原 #C2493D 在浅红底 --danger-soft 上只有 4.40（正文需 4.5）→ 改后 5.44；
+                                白字于其上 4.87 → 6.02；白底文字 4.87 → 6.02 */
+  --danger-dark: #8E2E24;    /* 危险按钮按压态（白字 8.18） */
+  --warn: #8A5A16;           /* 琥珀：提醒。
+                                原 #B97F2E 是全项目最差的一处：浅琥珀底 --warn-soft 上 3.12、
+                                白底 3.42、白字于其上 3.42（.offline-bar.has-pending）。
+                                改后三个方向一次全绿：5.39 / 5.91 / 5.91，一个令牌修掉 5 处用法 */
+  --ok: #3E7D5B;             /* 加分绿（白底 4.90、--bg 上 4.51，已达标） */
+  /* 语义色浅底（保留原视觉，未并入拍板令牌，已记 BLOCKED.md 请示） */
+  --danger-soft: #FFF0F0;
+  --warn-soft: #FFF3E0;
+  --ok-soft: #F0F9F0;
+  /* 头像低饱和板 8 色（JS 输出 avatar-c0~c7 class）
+     整体压暗到原值的 72%（k=0.72）：原色系白字对比 3.04~4.67，其中 6 个不到 4.5
+     （18px 加粗不算法定大字，需按正文 4.5 算）→ 改后 5.36~7.64，全部达标。 */
+  --avatar-0: #425B4D; --avatar-1: #4D5B72; --avatar-2: #725B4D; --avatar-3: #5B4D72;
+  --avatar-4: #4D7267; --avatar-5: #72674D; --avatar-6: #674D5B; --avatar-7: #4D5E72;
+  /* 分类标签配色（原色系保留，色值集中在此） */
+  --tag-blue-bg: #E3F2FD;   --tag-blue-text: #1565C0;
+  --tag-green-text: #2E7D32;
+  --tag-purple-bg: #F3E5F5; --tag-purple-text: #7B1FA2; --tag-purple2-text: #6A1B9A;
+  --tag-pink-bg: #FCE4EC;   --tag-red-text: #C62828;   --tag-red-bg: #FFEBEE;
+  --tag-indigo-bg: #E8EAF6; --tag-indigo-text: #283593;
+  --tag-teal-bg: #E0F2F1;   --tag-teal-text: #00695C;
+  /* 成绩分数段中间两档。
+     色块（band-c）保留原色当图表填充；文字（band-t）另给深色令牌 ——
+     #FFCC00 当文字在 --bg 上只有 1.39、#9BD35A 只有 1.63，11px 小字几乎不可见；
+     深色版 #8A6D00 = 4.53（--bg）/ 4.92（白），#3F6B18 = 5.81 / 6.31，均达 AA。
+     （其余三档 --danger / --warn / --ok 改令牌后分别为 5.54 / 5.44 / 4.51，也一并达标） */
+  --band-2: #FFCC00; --band-2-text: #8A6D00;
+  --band-3: #9BD35A; --band-3-text: #3F6B18;
+}
+.avatar-c0 { background: var(--avatar-0); } .avatar-c1 { background: var(--avatar-1); }
+.avatar-c2 { background: var(--avatar-2); } .avatar-c3 { background: var(--avatar-3); }
+.avatar-c4 { background: var(--avatar-4); } .avatar-c5 { background: var(--avatar-5); }
+.avatar-c6 { background: var(--avatar-6); } .avatar-c7 { background: var(--avatar-7); }
+/* 成绩分数段条配色（band-c 底色 / band-t 文字色）
+   文字色与色块色分开：色块要的是辨识度（原色不动），文字要的是对比度（深色令牌）。 */
+.band-c0 { background: var(--danger); } .band-t0 { color: var(--danger); }
+.band-c1 { background: var(--warn); }   .band-t1 { color: var(--warn); }
+.band-c2 { background: var(--band-2); } .band-t2 { color: var(--band-2-text); }
+.band-c3 { background: var(--band-3); } .band-t3 { color: var(--band-3-text); }
+.band-c4 { background: var(--ok); }     .band-t4 { color: var(--ok); }
+
+/* 相邻色块的边界：#FFCC00(#band-2) 与 --warn / #9BD35A 之间对比 < 3:1，
+   靠 2px 白缝把它们分开（inset box-shadow 不占宽度，不影响各段百分比） */
+.band-seg + .band-seg { box-shadow: inset 2px 0 0 0 var(--card); }
+
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  /* 横屏时 iOS 会自动放大字号，锁死为 100%（不改变任何字号，只是拒绝自动缩放） */
+  html { height: 100%; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body {
+    font-family: "SF Pro Text", "SF Pro Display", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    max-width: 100%;
+    margin: 0 auto;
+    /* 必须留 100vh 兜底：某些 App 内嵌浏览器（如 NovaScale）对 dvh 支持有缺陷，
+       声明被丢弃后 body 高度会退化成「按内容撑开」，导致 Tab 栏下方露出一块空白。
+       这些内嵌浏览器里没有会收放的地址栏，所以 100vh 就是准确值。 */
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; display: none;
+    /* 键盘弹起时，聚焦的输入框滚动进视野要留出键盘的高度，否则会被盖住 */
+    scroll-padding-bottom: calc(var(--kb, 0px) + 16px);
+  }
+  .page.active { display: flex; flex-direction: column; }
+
+  /* 视口高度兜底（由 core.js 在检测到 100vh/100dvh 不可靠时加上这个类）
+     背景：某些 App 内嵌浏览器会让 body 的高度声明失效，body 退化成按内容撑开，
+           Tab 栏下方露出一块空白、可视面积变小；而且软键盘收放后还会复现。
+     这里改用 position:fixed + 四边归零 —— 尺寸由浏览器的初始包含块决定，
+     完全不依赖任何视口单位，也不受 innerHeight 随软键盘变化的影响。 */
+  body.app-viewport-fixed {
+    position: fixed; top: 0; right: 0; bottom: 0; left: 0;
+    height: auto; max-height: none;
+  }
+
+  /* ===== 交互反馈 / 长按保护（第六轮·移动端可用性） =====
+     背景：`*` 上全局关掉了 -webkit-tap-highlight-color，等于把 iOS 默认的点击高亮也去掉了，
+     于是「按下有没有反应」全靠各自的 :active。而 index.html / JS 里大量按钮是行内样式写的
+     （记一笔、添加待办、拍照、加一节…），一个 :active 都没有 —— 点「保存」零反馈。
+     这里用一条兜底规则给所有可点元素补上按压变暗；下面再给主要按钮补更明显的变色/缩放。 */
+  button:active, .category-chip:active, .tab-item:active,
+  .action-card:active, .settings-item:active, .student-card:active,
+  .record-actions > div:active, .quick-chip-x:active { filter: brightness(0.9); }
+
+  /* 长按按钮/标签不再弹「拷贝」气泡（课堂里单手快按，弹气泡很碍事）。
+     只作用于控件与标签，不动正文/记录文本，避免影响正常选取复制。 */
+  button, .tab-item, .action-card, .settings-item, .student-card,
+  .tag, .student-tag, .pending-tag, .stat-chip, .quick-tag, .category-chip,
+  .quick-chip, .day-badge, .icon-close, .link-btn, .record-actions > div,
+  .remove, .quick-chip-x {
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  }
+
+  /* ===== Today Page ===== */
+  .today-page { padding: 20px 20px 0; }
+  .today-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 4px; }
+  .today-date { font-size: 34px; font-weight: 700; letter-spacing: -0.5px; line-height: 1.15; }
+  /* 星期与班级并到一行：原先 date/weekday/class 竖着堆三行，又占地方又散。
+     现在第二行是「[周一]  高一1班」，星期做成小胶囊，班级用弱化色跟在后面。 */
+  .today-sub {
+    display: flex; align-items: center; gap: 8px;
+    margin-top: 5px; flex-wrap: wrap;
+  }
+  .today-weekday {
+    font-size: 12px; font-weight: 600; line-height: 1;
+    padding: 4px 8px; border-radius: 999px;
+    background: var(--primary-soft); color: var(--primary);
+  }
+  .today-class { font-size: 14px; color: var(--text-2); }
+  .settings-gear {
+    /* 36×36 → 44×44（Apple HIG 最小可点尺寸）：图标仍 20px，只是圆圈可点区域变大 */
+    width: 44px; height: 44px; border-radius: 22px; background: var(--line);
+    display: flex; align-items: center; justify-content: center;
+    border: none; cursor: pointer; flex-shrink: 0;
+    transition: background 0.15s, transform 0.15s;
+  }
+  /* 原来 :active 与常态同色（都是 --line），按下去没有任何反馈 */
+  .settings-gear:active { background: var(--primary-soft); transform: scale(0.94); }
+  .settings-gear:active svg { fill: var(--primary); }
+  .settings-gear svg { width: 20px; height: 20px; fill: var(--text-2); }
+
+  .birthday-banner {
+    background: var(--warn-soft); border-radius: 14px; padding: 14px 16px;
+    margin-top: 12px; font-size: 15px; color: var(--warn);
+    display: none; align-items: center; gap: 8px;
+  }
+  .birthday-banner.show { display: flex; }
+  .birthday-banner .icon { font-size: 24px; }
+
+  .today-stats {
+    display: flex; background: var(--card); border-radius: 14px; padding: 18px 12px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    margin-top: 16px; gap: 0;
+  }
+  .today-stat { flex: 1; text-align: center; }
+  .today-stat + .today-stat { border-left: 0.5px solid var(--bg); }
+  .today-stat .num { font-size: 26px; font-weight: 700; color: var(--text); }
+  .today-stat .label { font-size: 12px; color: var(--text-2); margin-top: 4px; }
+
+  /* Settings Panel */
+  .settings-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.25);
+    z-index: 60; justify-content: flex-end;
+  }
+  .settings-overlay.show { display: flex; }
+  .settings-panel {
+    width: 300px; max-width: 85vw; background: var(--bg); height: 100%;
+    overflow-y: auto; padding: 20px; animation: slideInRight 0.3s ease;
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  @keyframes slideInRight { from { transform: translateX(100%); } to { transform: translateX(0); } }
+  .settings-panel h3 { font-size: 20px; font-weight: 700; }
+  .settings-group {
+    background: var(--card); border-radius: 14px; overflow: hidden;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  }
+  .settings-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 16px; cursor: pointer; transition: background 0.1s;
+  }
+  .settings-item:active { background: var(--bg); }
+  .settings-item + .settings-item { border-top: 0.5px solid var(--bg); }
+  .settings-item .label { font-size: 16px; display: flex; align-items: center; gap: 8px; }
+  .settings-item .label svg { width: 17px; height: 17px; color: var(--text-2); flex-shrink: 0; }
+  .settings-item .arrow { color: var(--text-2); font-size: 18px; }
+  .settings-item .value { font-size: 14px; color: var(--text-2); margin-right: 4px; }
+
+  /* ===== Daily Page ===== */
+  .daily-page { padding: 20px; }
+  .daily-page .page-title { font-size: 34px; font-weight: 700; letter-spacing: -0.5px; padding: 8px 0 16px; }
+
+  .daily-stat-cards { display: flex; gap: 10px; margin-bottom: 16px; }
+  .daily-stat-card {
+    flex: 1; background: var(--card); border-radius: 14px; padding: 14px;
+    text-align: center; box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  }
+  .daily-stat-card .num { font-size: 24px; font-weight: 700; }
+  .daily-stat-card .label { font-size: 12px; color: var(--text-2); margin-top: 4px; }
+  .daily-stat-card.warn .num { color: var(--warn); }
+  .daily-stat-card.danger .num { color: var(--danger); }
+  .daily-stat-card.good .num { color: var(--ok); }
+
+  .action-cards { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+  .action-card {
+    background: var(--card); border-radius: 14px; padding: 18px 16px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04); display: flex;
+    align-items: center; gap: 14px; cursor: pointer; transition: transform 0.15s;
+  }
+  .action-card:active { transform: scale(0.98); }
+  .action-card .action-icon {
+    width: 42px; height: 42px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .action-card .action-icon svg { width: 20px; height: 20px; }
+  .action-card .action-icon.leave { background: var(--warn-soft); color: var(--warn); }
+  .action-card .action-icon.discipline { background: var(--danger-soft); color: var(--danger); }
+  .action-card .action-icon.points { background: var(--ok-soft); color: var(--ok); }
+  .action-card .action-label { font-size: 17px; font-weight: 500; }
+  .action-card .action-desc { font-size: 13px; color: var(--text-2); margin-top: 2px; }
+
+  .daily-recent h3 { font-size: 15px; font-weight: 600; color: var(--text-2); margin-bottom: 10px; padding-left: 2px; }
+
+  /* ===== Traces Page (was Record Page) ===== */
+  .traces-page-inner { padding: 0 20px 0; }
+  .traces-page-inner .page-title { font-size: 34px; font-weight: 700; letter-spacing: -0.5px; padding: 8px 0 2px; }
+  .traces-page-inner .page-subtitle { font-size: 15px; color: var(--text-2); margin-bottom: 6px; }
+  .traces-actions { display: flex; align-items: center; justify-content: flex-end; padding: 0 20px; margin-bottom: 4px; gap: 12px; }
+  .traces-actions button {
+    background: none; border: none; font-size: 14px; color: var(--primary);
+    cursor: pointer; padding: 6px 4px; font-family: inherit;
+    /* 85×31.7 → 44px 高（Apple HIG） */
+    min-height: 44px; border-radius: 10px;
+  }
+  .traces-actions button:active { color: var(--primary-dark); background: var(--primary-soft); }
+
+  .traces-search { padding: 0 20px 4px; flex-shrink: 0; }
+  .traces-search input {
+    width: 100%; padding: 8px 14px; border-radius: 10px; border: none;
+    background: var(--line); font-size: 15px; font-family: inherit;
+    -webkit-appearance: none; appearance: none; outline: none;
+  }
+  /* 占位符：#traceSearch 原本没有 ::placeholder 规则，用的是 UA 默认 #757575，
+     叠在 --line(#E3E8E3) 上只有 3.71；--text-2 也只有 3.94。统一用 --text-3 = 5.31。 */
+  .traces-search input::placeholder, #traceSearch::placeholder { color: var(--text-3); opacity: 1; }
+  .traces-search input:focus { background: #e0e0e5; }
+
+  .category-tabs {
+    display: flex; gap: 8px; overflow-x: auto; padding: 8px 20px 12px;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+    min-width: 0; flex-shrink: 0;
+  }
+  .category-tabs::-webkit-scrollbar { display: none; }
+  .category-chip {
+    flex-shrink: 0; padding: 6px 14px; border-radius: 999px; font-size: 14px;
+    background: var(--card); color: var(--text-2); cursor: pointer; font-family: inherit;
+    border: 1px solid var(--line); transition: all 0.15s; font-weight: 500;
+    -webkit-tap-highlight-color: transparent;
+    white-space: nowrap; line-height: 1.4;
+    -webkit-appearance: none; appearance: none;
+  }
+  .category-chip.active { background: var(--primary); border-color: var(--primary); color: var(--card); }
+
+  /* 快捷标签：单色描边 chip（第五轮去 emoji）
+     29px 高 → 44px（实测 74×28.7，Apple HIG 最小 44×44）。
+     注意这里**不能**用「负外边距撑大命中区」的写法：相邻标签各自绑不同的事
+     （迟到 / 课堂违纪 / 上课走神），命中区一旦互相重叠就会记错事。
+     所以把 chip 本身做到 44px 高，并靠 #quickTags 的 gap（5px→9px）隔开。 */
+  .quick-tag {
+    min-height: 44px; padding: 5px 14px; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--card); color: var(--text); font-size: 12px;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; font-family: inherit; transition: all 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .quick-tag:active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+
+  .input-card {
+    background: var(--card); border-radius: 14px; padding: 16px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    display: flex; flex-direction: column;
+    /* 键盘弹起时把输入卡片顶到键盘之上，否则「记录」按钮点不到。
+       ⚠️ 必须写成 margin 简写的第三个值：原先单写 margin-bottom 会被后面的
+       `margin: 0 20px 12px` 简写整个覆盖掉，导致这里完全失效（实测 --kb=300 时仍是 12px）。 */
+    margin: 0 20px calc(12px + var(--kb, 0px));
+  }
+  .input-card textarea {
+    border: none; outline: none; font-size: 17px; line-height: 1.65;
+    font-family: inherit; resize: none; color: var(--text); caret-color: var(--primary);
+    background: transparent; min-height: 80px;
+    /* 必须显式 100%：textarea 默认宽度由 cols 属性决定（约 20 字符），
+       display 又是 inline-block，不会自动撑满父容器 —— 实测只占卡片 57%，
+       表现为「左边有字、右半边空着」。高度由 JS 随内容长高（见 traces.js autoGrowInput）。 */
+    width: 100%; box-sizing: border-box; display: block;
+    overflow-y: auto; max-height: 45vh;
+  }
+  .input-card textarea::placeholder { color: var(--text-2); }
+
+  /* Autocomplete */
+  .autocomplete-wrap { position: relative; }
+  .autocomplete-list {
+    display: none; position: absolute; top: 100%; left: 0; right: 0;
+    background: var(--card); border-radius: 12px; margin-top: 2px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.12), 0 0 0 0.5px rgba(0,0,0,0.06);
+    max-height: 160px; overflow-y: auto; z-index: 20;
+  }
+  .autocomplete-list.show { display: block; }
+  .autocomplete-item {
+    padding: 12px 16px; font-size: 16px; cursor: pointer;
+    display: flex; align-items: center; gap: 8px;
+    transition: background 0.1s;
+  }
+  .autocomplete-item:active, .autocomplete-item.active { background: var(--bg); }
+  .autocomplete-item:first-child { border-radius: 12px 12px 0 0; }
+  .autocomplete-item:last-child { border-radius: 0 0 12px 12px; }
+  .autocomplete-item:only-child { border-radius: 12px; }
+  .autocomplete-item .name { font-weight: 500; }
+  .autocomplete-item .match { color: var(--primary); font-weight: 600; }
+  .autocomplete-item .seat { font-size: 13px; color: var(--text-2); margin-left: auto; }
+  .autocomplete-hint {
+    padding: 6px 16px; font-size: 12px; color: var(--text-2);
+    border-bottom: 0.5px solid var(--bg);
+  }
+
+  .photo-preview { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .photo-thumb {
+    width: 72px; height: 72px; border-radius: 10px; object-fit: cover;
+    background: var(--bg); position: relative;
+  }
+  /* 删除照片的 ×。
+     选择器原本是 `.photo-thumb .remove`（后代），实测匹配数 0 —— JS 里 .remove 与 .photo-thumb
+     是**兄弟**（见 traces.js / daily.js 的 photoPreview.innerHTML 模板），
+     于是它一直是 position:static 的 9.8×18.7 小字符。
+     这里改成兄弟选择器：`.photo-thumb + .remove` 同时覆盖 traces.js 的 .photo-preview 容器
+     和 daily.js 的 #discPhotoPreview（后者没有 .photo-preview 类，只写 .photo-preview .remove
+     会漏掉「记违纪」的附件删除）。 */
+  .photo-preview .remove, .photo-thumb + .remove {
+    /* 命中区 22×22 → 44×44；视觉仍是 22px 的红圆 + 2px 白圈：用径向渐变画圆盘，
+       圆外完全透明，所以盒子大了、看着一点没变。
+       盒子向右下展开（top/right 仍是 -6）：向上留 6px 是为了不压到卡片上方的 textarea，
+       圆盘中心固定在距照片右上角 5px 处（渐变圆心 21px 11px = 原位置）。 */
+    position: absolute; top: -6px; right: -6px; width: 44px; height: 44px;
+    border-radius: 22px; border: none; color: var(--card);
+    background: radial-gradient(circle at 21px 11px,
+      var(--danger) 0, var(--danger) 11px, var(--card) 11px, var(--card) 13px, transparent 13px);
+    font-size: 12px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    padding: 0 12px 22px 10px;   /* 内容盒 22×22，中心正好落在圆盘圆心 (21,11) */
+  }
+  .photo-preview .remove:active, .photo-thumb + .remove:active { filter: brightness(0.85); }
+
+  .input-meta {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-top: 12px; border-top: 0.5px solid var(--bg); margin-top: 8px;
+  }
+  .input-meta-left { display: flex; align-items: center; gap: 10px; }
+  .photo-btn {
+    /* 32×32 → 44×44（图标仍 20px） */
+    background: none; border: none; width: 44px; height: 44px;
+    border-radius: 8px; cursor: pointer; display: flex; align-items: center;
+    justify-content: center; color: var(--text-2); transition: all 0.15s;
+  }
+  .photo-btn:active { background: var(--bg); color: var(--primary); }
+  .photo-btn svg { width: 20px; height: 20px; }
+  /* 通用小图标按钮（待办语音等）30×30 → 44×44 */
+  .icon-btn {
+    background: none; border: none; width: 44px; height: 44px; border-radius: 8px;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    color: var(--text-2); transition: all 0.15s; font-family: inherit;
+  }
+  .icon-btn:active { background: var(--bg); color: var(--primary); }
+  .icon-btn svg { width: 18px; height: 18px; }
+  /* JS 生成的删除 ✕（待办在 today.js/daily.js、课程表在 today.js）：实测 10.7×16.7。
+     行内样式只写了 color/font-size/cursor，没写尺寸，所以这条规则不需要 !important。
+     负外边距让 44×44 的命中区不影响行高与文字宽度（待办行 41px、行距 6px 均不变）。 */
+  #todayTodoList > div > button, #todoList > div > button {
+    min-width: 44px; min-height: 44px; display: inline-flex;
+    align-items: center; justify-content: center;
+    margin: -12px -16px; border-radius: 10px;
+  }
+  /* ===== 待办列表（2026-09-21 重做：未完成在前，已完成折叠）=====
+     起因：232 条待办里 231 条是已完成的，全部堆在「今日」页下面。
+     内边距保持 10px 12px —— 上面那条 44×44 触摸目标的负外边距是按这个尺寸调的。 */
+  .todo-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 12px; background: var(--card);
+    border-radius: 12px; margin-bottom: 6px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  }
+  .todo-item > input[type="checkbox"] { margin-top: 2px; }
+  .todo-item.done { opacity: 0.55; }
+  .todo-body { flex: 1; min-width: 0; }
+  .todo-text { font-size: 15px; line-height: 1.4; word-break: break-word; }
+  .todo-item.done .todo-text { text-decoration: line-through; color: var(--text-2); }
+  .todo-del {
+    background: none; border: none; color: var(--danger);
+    font-size: 14px; cursor: pointer; font-family: inherit; flex-shrink: 0;
+  }
+  /* AI 生成的待办标记：一眼区分「这条不是我加的」 */
+  .todo-ai {
+    display: inline-block; margin-left: 6px; padding: 1px 5px;
+    font-size: 10px; font-weight: 600; letter-spacing: 0.5px;
+    color: var(--primary); background: rgba(47,107,79,0.10);
+    border-radius: 4px; vertical-align: 1px;
+  }
+  .todo-reason { margin-top: 3px; font-size: 12px; color: var(--text-2); }
+  .todo-empty { color: var(--text-2); text-align: center; padding: 16px; }
+  .todo-done-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin: 10px 0 6px; padding: 0 4px;
+  }
+  .todo-toggle, .todo-clear {
+    background: none; border: none; padding: 6px 0;
+    font-family: inherit; font-size: 13px; cursor: pointer;
+  }
+  .todo-toggle { color: var(--text-2); }
+  .todo-clear { color: var(--danger); }
+  .todo-done-list { opacity: 0.8; }
+  /* 课程表行在 #timetableRows（overflow-y:auto，横向溢出会被裁掉），
+     所以右侧只扩到行内边距 10px 为止 */
+  #timetableRows > div > button {
+    min-width: 44px; min-height: 44px; display: inline-flex;
+    align-items: center; justify-content: center;
+    margin: -12px -10px; border-radius: 10px;
+  }
+  .traces-actions button { display: inline-flex; align-items: center; gap: 5px; }
+  .traces-actions button svg { width: 16px; height: 16px; }
+  .voice-btn.recording { background: var(--danger-soft); border-radius: 8px; animation: voicePulse 1.2s ease-in-out infinite; }
+  @keyframes voicePulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+  .word-count { font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; transition: color 0.2s; }
+  .word-count.has-content { color: var(--text-2); }
+  .save-btn {
+    /* 92×37 → 44px 高（Apple HIG） */
+    display: flex; align-items: center; gap: 6px; padding: 8px 20px; min-height: 44px;
+    background: var(--primary); color: var(--card); border: none; border-radius: 12px;
+    font-size: 15px; font-weight: 500; font-family: inherit; cursor: pointer;
+    opacity: 0.35; transition: all 0.2s;
+  }
+  .save-btn.ready { opacity: 1; }
+  .save-btn:active { transform: scale(0.95); }
+  .save-btn.saving { opacity: 0.6; }
+  .save-btn svg { width: 16px; height: 16px; }
+  .save-feedback {
+    margin: 0 20px 12px; padding: 0; border-radius: 12px; font-size: 15px;
+    text-align: center; opacity: 0; max-height: 0; overflow: hidden;
+    transition: all 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  }
+  .save-feedback.show { opacity: 1; max-height: 50px; padding: 12px 16px; }
+  .save-feedback.success { background: var(--ok-soft); color: var(--ok); }
+  .save-feedback.error { background: var(--danger-soft); color: var(--danger); }
+
+  /* FAB */
+  .fab {
+    position: fixed; bottom: 100px; right: 20px;
+    width: 56px; height: 56px; border-radius: 28px;
+    background: var(--primary); color: var(--card); border: none;
+    box-shadow: 0 4px 16px rgba(47,107,79,0.3);
+    font-size: 28px; cursor: pointer; z-index: 15;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.2s, opacity 0.2s;
+  }
+  .fab:active { transform: scale(0.9); }
+
+  /* ===== Timeline ===== */
+  .timeline-section { padding: 0 20px 20px; }
+  .timeline-empty { display: flex; flex-direction: column; align-items: center; padding: 60px 40px; color: var(--text-2); gap: 8px; }
+  .timeline-empty .icon { font-size: 36px; opacity: 0.4; }
+  .timeline-empty p { font-size: 15px; color: var(--text-2); }
+  .day-section { margin-bottom: 20px; }
+  .day-header { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; padding: 0 2px; }
+  .day-label { font-size: 18px; font-weight: 600; }
+  .day-weekday { font-size: 13px; color: var(--text-2); }
+  .day-badge { margin-left: auto; font-size: 12px; color: var(--text-3); background: var(--line); padding: 2px 8px; border-radius: 10px; }
+
+  .record-card {
+    background: var(--card); border-radius: 14px; padding: 14px 16px; margin-bottom: 8px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04); position: relative; overflow: hidden;
+    transition: transform 0.2s;
+  }
+  .record-card .item-time { font-size: 12px; color: var(--text-2); margin-bottom: 4px; }
+  .record-card .item-text { font-size: 16px; line-height: 1.55; color: var(--text); }
+  .record-card .item-tags { display: flex; gap: 4px; margin-top: 8px; flex-wrap: wrap; }
+  .record-card .item-photos { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .record-card .item-photos img { width: 60px; height: 60px; border-radius: 8px; object-fit: cover; background: var(--bg); }
+  .tag {
+    /* 11px → 12px（Apple HIG 下限 11px，50 岁用户读 11px 号签偏吃力） */
+    font-size: 12px; padding: 2px 8px; border-radius: 8px; font-weight: 500;
+  }
+  .tag-行为 { background: var(--warn-soft); color: var(--warn); }
+  .tag-学习 { background: var(--tag-blue-bg); color: var(--tag-blue-text); }
+  .tag-健康 { background: var(--ok-soft); color: var(--tag-green-text); }
+  .tag-社交 { background: var(--tag-purple-bg); color: var(--tag-purple-text); }
+  .tag-家庭 { background: var(--tag-pink-bg); color: var(--tag-red-text); }
+  .tag-其他 { background: var(--bg); color: var(--text-2); }
+  .tag-安全教育 { background: var(--tag-red-bg); color: var(--tag-red-text); }
+  .tag-主题班会 { background: var(--tag-indigo-bg); color: var(--tag-indigo-text); }
+  .tag-学生谈话 { background: var(--warn-soft); color: var(--warn); }
+  .tag-心理关注 { background: var(--tag-purple-bg); color: var(--tag-purple2-text); }
+  .tag-家长沟通 { background: var(--tag-teal-bg); color: var(--tag-teal-text); }
+  .record-card .student-tag {
+    font-size: 12px; padding: 2px 8px; border-radius: 8px;
+    background: var(--bg); color: var(--text-2); font-weight: 500;
+  }
+  .record-card .pending-tag {
+    font-size: 12px; padding: 2px 8px; border-radius: 8px;
+    background: var(--bg); color: var(--text-2); font-weight: 500;
+    border: 0.5px dashed var(--line);
+  }
+  .pending-hint { font-size: 12px; color: var(--text-2); margin-top: 6px; }
+  /* 「点击重新分析」原本没有 href、cursor:auto、72×14.3 —— 看着不像能点，也确实很难点到。
+     做成看得出来的链接（下划线 + pointer）并把命中区做到 44px 高；
+     负外边距抵消高度，卡片行高不变。 */
+  .pending-hint a {
+    color: var(--primary); text-decoration: underline; text-underline-offset: 2px;
+    cursor: pointer; display: inline-flex; align-items: center;
+    min-height: 44px; padding: 0 12px; margin: -14.5px -12px -14.5px -4px;
+    border-radius: 10px;
+  }
+  .pending-hint a:active { color: var(--primary-dark); background: var(--primary-soft); }
+  .quick-chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 13px; padding: 4px 10px; border-radius: 14px;
+    background: var(--primary-soft); color: var(--primary); font-weight: 500; margin-bottom: 8px;
+  }
+  .quick-chip-x {
+    /* 13.4×15 → 44×44。用「padding 撑大 + 负外边距抵消」保持 chip 外观与 26px 行高不变：
+       向左扩的部分压在 chip 自己的姓名文字上（那块没有点击行为），向右只多出 6px，
+       配合 #quickStudentChips 的 gap 9px，不会盖到相邻 chip 的 ×。 */
+    cursor: pointer; color: var(--text-3); font-size: 15px; line-height: 1;
+    padding: 14.5px 18px; margin: -14.5px -18px;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  /* --text-2 叠在 --primary-soft 上只有 4.24，改成 --text-3 后 5.72 */
+  .quick-chip-x:active { color: var(--danger); }
+
+  /* Swipe actions */
+  .record-wrapper { position: relative; overflow: hidden; border-radius: 14px; margin-bottom: 8px; }
+  .record-actions {
+    position: absolute; right: 0; top: 0; bottom: 0;
+    display: flex; opacity: 0; transition: opacity 0.2s;
+    /* ⚠️ 必须同时禁掉指针事件。opacity: 0 **只是看不见，元素照样接收点击** ——
+       少了这一行，每条记录卡片右侧 140px 就永久埋伏着两个看不见的按钮，
+       而「隐藏」又没有二次确认。实测：在卡片右侧随便点一下，
+       elementFromPoint 命中的就是 action-hide，记录当场消失
+       （2026-09-21 真实发生过，用户「点了几下」三条记录被误隐藏）。
+       要藏就得连交互一起藏。 */
+    pointer-events: none;
+  }
+  .record-wrapper.swiped .record-actions { opacity: 1; pointer-events: auto; }
+  .action-edit, .action-hide {
+    display: flex; align-items: center; justify-content: center;
+    width: 70px; color: var(--card); font-size: 13px; font-weight: 500; cursor: pointer;
+  }
+  .action-edit { background: var(--primary); }
+  .action-hide { background: var(--danger); }
+
+  /* ===== Students Page ===== */
+  .students-page { padding: 20px; }
+  .students-page .page-title-area { display: flex; align-items: center; justify-content: space-between; padding: 8px 0 12px; }
+  .students-page .page-title-area .page-title { white-space: nowrap; flex-shrink: 0; }
+  .students-page .page-title { font-size: 34px; font-weight: 700; letter-spacing: -0.5px; }
+  .add-student-btn {
+    /* 90×34 → 44px 高（Apple HIG） */
+    display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+    padding: 8px 10px; min-height: 44px; background: var(--primary); color: var(--card); border: none;
+    border-radius: 12px; font-size: 13px; font-weight: 500; cursor: pointer;
+    font-family: inherit; transition: transform 0.15s, background 0.15s;
+  }
+  .add-student-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+  .add-student-btn:active { transform: scale(0.95); background: var(--primary-dark); }
+  .search-box {
+    display: flex; align-items: center; background: var(--line); border-radius: 12px;
+    padding: 10px 14px; gap: 8px; margin-bottom: 16px;
+  }
+  .search-box svg { width: 18px; height: 18px; fill: var(--text-2); flex-shrink: 0; }
+  .search-box input {
+    flex: 1; border: none; outline: none; background: transparent;
+    font-size: 16px; font-family: inherit; color: var(--text);
+  }
+  .search-box input::placeholder { color: var(--text-3); }
+  .student-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .student-card {
+    background: var(--card); border-radius: 14px; padding: 16px 12px; text-align: center;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04); cursor: pointer;
+    transition: transform 0.15s;
+  }
+  .student-card:active { transform: scale(0.97); }
+  .student-avatar {
+    width: 44px; height: 44px; border-radius: 22px; margin: 0 auto 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 600; color: var(--card);
+  }
+  .student-card .name { font-size: 15px; font-weight: 600; margin-bottom: 2px; }
+  .student-card .meta { font-size: 12px; color: var(--text-2); }
+  .student-card .count { font-size: 12px; color: var(--text-2); }
+  .student-card .main-tag {
+    display: inline-block; font-size: 11px; padding: 1px 6px;
+    border-radius: 6px; margin-top: 6px; font-weight: 500;
+  }
+  .students-empty { text-align: center; color: var(--text-2); padding: 60px 20px; }
+  .search-results-info { font-size: 14px; color: var(--text-2); margin-bottom: 12px; }
+
+  /* Student Detail */
+  .student-detail { display: none; padding: 20px; }
+  .student-detail.active { display: block; }
+  .back-btn {
+    display: flex; align-items: center; gap: 4px; background: none; border: none;
+    color: var(--primary); font-size: 16px; font-family: inherit; cursor: pointer;
+    padding: 8px 0; margin-bottom: 8px;
+  }
+  .back-btn svg { width: 20px; height: 20px; }
+  .detail-header { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+  .detail-avatar {
+    width: 56px; height: 56px; border-radius: 28px; display: flex;
+    align-items: center; justify-content: center;
+    font-size: 24px; font-weight: 700; color: var(--card); flex-shrink: 0;
+  }
+  .detail-name { font-size: 28px; font-weight: 700; margin-bottom: 2px; }
+  .detail-meta { font-size: 14px; color: var(--text-2); }
+  .detail-summary { font-size: 15px; color: var(--text-2); margin: 12px 0; line-height: 1.5; padding: 12px; background: var(--bg); border-radius: 12px; }
+  .detail-stats { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 20px; }
+  .stat-chip {
+    padding: 4px 10px; border-radius: 10px; font-size: 13px; font-weight: 500;
+  }
+  .detail-records { margin-top: 16px; }
+  .detail-records h3 { font-size: 15px; font-weight: 600; color: var(--text-2); margin-bottom: 12px; }
+
+  /* ===== Modals ===== */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.3);
+    z-index: 50; align-items: flex-end; justify-content: center;
+    /* 键盘弹起时（--kb 由 core.js 算出）整体抬到键盘之上。
+       overlay 是 flex-end 对齐，加 padding-bottom 就等于把底部弹窗整体顶上去。 */
+    padding-bottom: var(--kb, 0px);
+  }
+  .modal-overlay.show { display: flex; }
+  .modal-sheet {
+    background: var(--card); border-radius: 14px 14px 0 0; padding: 20px;
+    width: 100%; max-width: 600px; overflow-y: auto;
+    scroll-padding-bottom: calc(var(--kb, 0px) + 16px);
+    /* 键盘弹起时可用高度变小，上限要跟着收，否则面板会被顶出屏幕上沿 */
+    max-height: min(70vh, calc(100vh - var(--kb, 0px) - 16px));
+    animation: slideUp 0.3s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal-sheet textarea {
+    width: 100%; min-height: 120px; border: none; outline: none;
+    font-size: 17px; line-height: 1.65; font-family: inherit;
+    resize: none; color: var(--text); caret-color: var(--primary);
+  }
+  .modal-sheet h3 { font-size: 18px; font-weight: 600; margin-bottom: 16px; }
+  .modal-sheet .form-field { margin-bottom: 14px; position: relative; }
+  .modal-sheet .form-field label { font-size: 14px; color: var(--text-2); display: block; margin-bottom: 4px; }
+  .modal-sheet .form-field input, .modal-sheet .form-field select {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+    font-size: 16px; font-family: inherit; outline: none;
+  }
+  .modal-sheet .form-field input:focus, .modal-sheet .form-field select:focus { border-color: var(--primary); }
+  .modal-actions {
+    display: flex; gap: 10px; margin-top: 12px;
+    /* 操作按钮必须吸附在面板底部。
+       原因（实测数据）：.modal-sheet 限高 70vh，而「记违纪」这类表单内容有 623px、
+       可见只有 503px，按钮落在折叠线下方 92px；偏偏签名板 touch-action:none 会吃掉
+       滑动手势，用户根本滚不到按钮。吸附后无论内容多长，按钮始终可见可点。 */
+    position: sticky; bottom: 0; z-index: 2;
+    background: var(--card);
+    padding: 10px 0 12px;
+    margin-bottom: -20px;   /* 抵消 .modal-sheet 的 padding-bottom，贴到面板底边 */
+    box-shadow: 0 -6px 14px -10px rgba(0,0,0,0.25);
+  }
+  .modal-actions button {
+    flex: 1; padding: 12px; border-radius: 12px; border: none;
+    font-size: 16px; font-weight: 500; font-family: inherit; cursor: pointer;
+    transition: background 0.12s, transform 0.12s;
+  }
+  .btn-cancel { background: var(--bg); color: var(--text); }
+  .btn-save { background: var(--primary); color: var(--card); }
+  .btn-danger { background: var(--danger); color: var(--card); }
+  /* 弹窗按钮原来一个 :active 都没有（全站又关掉了 tap highlight），
+     点「保存」完全没反馈。这里补上明显的按压态。 */
+  .btn-save:active { background: var(--primary-dark); transform: scale(0.98); }
+  .btn-danger:active { background: var(--danger-dark); transform: scale(0.98); }
+  /* 取消按钮常态是 --bg（浅灰），压到 --line 才看得出来 */
+  .btn-cancel:active { background: var(--line); transform: scale(0.98); }
+
+  /* 弹窗/面板右上角的关闭 ×（index.html 里 5 处，原来是 14×27.3 的行内样式字符）。
+     可点区域 44×44；负外边距抵消，标题行高度不变。 */
+  .icon-close {
+    min-width: 44px; min-height: 44px; display: inline-flex;
+    align-items: center; justify-content: center;
+    margin: -8px -8px -8px 0; border-radius: 12px;
+    background: none; border: none; color: var(--text-2);
+    font-size: 24px; line-height: 1; cursor: pointer; font-family: inherit;
+    transition: background 0.12s, color 0.12s;
+  }
+  .icon-close:active { background: var(--bg); color: var(--text); }
+
+  /* 行内样式的文字按钮（今日课程/积分规则的「编辑」28×19.7、签名的「清除」34×26）。
+     负外边距把 44px 的命中区藏回原位置，视觉零变化。 */
+  .link-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 44px; min-width: 44px; padding: 0 12px;
+    margin: -12px -12px -12px 0; border-radius: 10px;
+    background: none; border: none; color: var(--primary);
+    font-size: 14px; cursor: pointer; font-family: inherit;
+    transition: background 0.12s, color 0.12s;
+  }
+  .link-btn:active { background: var(--primary-soft); color: var(--primary-dark); }
+  .link-btn.link-danger { color: var(--danger); }
+  .link-btn.link-danger:active { background: var(--danger-soft); color: var(--danger-dark); }
+  /* 「清除」在签名画布正下方：命中区只能往下长。
+     向上扩 12px 会盖住画布下缘 —— 起笔落在那里会被当成「清除」，签名直接被抹掉。
+     所以这里去掉负的上外边距（盒子顶边原地不动），向下多占 18px，
+     代价只是「记违纪」弹窗内容高 18px（本来就可滚动，操作按钮是 sticky 的）。 */
+  .link-btn.link-clear { margin: 0 -12px 0 0; }
+
+  .upload-btn {
+    width: 100%; padding: 14px; background: var(--bg); border: 2px dashed var(--text-2);
+    border-radius: 12px; font-size: 16px; color: var(--text); cursor: pointer;
+    font-family: inherit; transition: all 0.15s;
+  }
+  .upload-btn:active { background: var(--line); }
+
+  .roster-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 0; border-bottom: 0.5px solid var(--bg);
+  }
+  .roster-item:last-child { border-bottom: none; }
+  .roster-item .name { font-size: 16px; font-weight: 500; }
+  .roster-item .info { font-size: 13px; color: var(--text-2); }
+  .roster-item .delete-btn {
+    background: none; border: none; color: var(--danger); font-size: 14px;
+    cursor: pointer; padding: 4px 8px;
+  }
+
+  /* ===== Tab Bar ===== */
+  .tab-bar {
+    display: flex; background: rgba(249,249,249,0.94);
+    backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border-top: 0.5px solid rgba(0,0,0,0.1);
+    /* 底部安全区只兜硬件横条，上限 34px。
+       实测 NovaScale 的 WebView 报 env(safe-area-inset-bottom)=94px ——
+       它把「工具栏高度」也算进来了，可它同时又已经把网页缩短了同样的 94px，
+       等于重复计算。照单全收会在 Tab 栏下方留出 94px 空白（用户截图确认）。
+       横条本身最高 34px，所以封顶 34：Safari 里取值不变，内嵌浏览器里不再多留空。 */
+    padding: 6px 0 max(6px, min(env(safe-area-inset-bottom, 0px), 34px));
+    position: relative; z-index: 10; flex-shrink: 0;
+  }
+  .tab-item {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    gap: 2px; padding: 6px 0; cursor: pointer; transition: all 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tab-item svg { width: 24px; height: 24px; fill: var(--text-2); transition: fill 0.15s; }
+  .tab-item span { font-size: 11px; color: var(--text-2); font-weight: 500; transition: color 0.15s; }
+  .tab-item.active svg { fill: var(--primary); }
+  .tab-item.active span { color: var(--primary); }
+
+  /* ⌘+Enter 提示只在桌面端（≥1024px）显示 */
+  .shortcut { display: none; position: fixed; bottom: 80px; right: 20px; font-size: 12px; color: var(--text-2); pointer-events: none; }
+  .shortcut kbd { display: inline-block; padding: 1px 5px; background: var(--line); border-radius: 4px; font-family: inherit; font-size: 11px; }
+
+  /* ===== 离线/待同步提示条（显隐由 js/offline.js 控制） ===== */
+  .offline-bar {
+    display: none; position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(66px + min(env(safe-area-inset-bottom, 0px), 34px)); z-index: 30;
+    max-width: calc(100% - 28px);
+    padding: 8px 16px; border-radius: 999px;
+    background: rgba(28,28,30,0.86); color: #fff;
+    font-size: 13px; font-weight: 500; line-height: 1.3;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.18);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  }
+  .offline-bar.show { display: block; }
+  .offline-bar.has-pending { background: var(--warn); }
+  .offline-bar.tappable { cursor: pointer; }
+
+  /* 打印视图保持黑白字面值，不进令牌变量（拍板 5） */
+  @media print {
+    body { background: #fff; }
+    .tab-bar, .fab, .input-card, .category-tabs, .traces-actions, .shortcut, .settings-overlay, .offline-bar { display: none !important; }
+    .page { overflow: visible; display: block !important; }
+    .record-card { box-shadow: none; border-bottom: 0.5px solid #e5e5ea; border-radius: 0; }
+  }
+
+  /* 学生档案打印视图：打印时只显示它 */
+  #printView { display: none; }
+  @media print {
+    body.printing * { visibility: hidden; }
+    body.printing #printView, body.printing #printView * { visibility: visible; }
+    body.printing #printView {
+      display: block; position: absolute; left: 0; top: 0; width: 100%;
+      padding: 24px; font-family: "PingFang SC", sans-serif; color: #000;
+    }
+  }
+  #printView .pv-title { font-size: 22px; font-weight: 700; margin-bottom: 2px; }
+  #printView .pv-meta { font-size: 12px; color: #666; margin-bottom: 16px; }
+  #printView .pv-stats { display: flex; gap: 16px; margin-bottom: 16px; font-size: 13px; }
+  #printView .pv-stats b { font-size: 16px; }
+  #printView .pv-section { font-size: 14px; font-weight: 600; margin: 16px 0 8px; border-bottom: 1px solid #999; padding-bottom: 4px; }
+  #printView .pv-record { font-size: 12px; margin-bottom: 8px; line-height: 1.6; }
+  #printView .pv-record .pv-time { color: #666; margin-right: 8px; }
+  #printView .pv-cat { display: inline-block; border: 0.5px solid #999; border-radius: 4px; padding: 0 4px; margin-right: 6px; font-size: 11px; }
+
+  /* ===== Responsive: Tablet (≥768px) ===== */
+  @media (min-width: 768px) {
+    body { max-width: 720px; }
+    .student-grid { grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .daily-stat-cards { gap: 12px; }
+    .action-cards { flex-direction: row; flex-wrap: wrap; gap: 12px; }
+    .action-card { flex: 1; min-width: 200px; }
+    .settings-panel { width: 360px; max-width: 50vw; }
+    .modal-sheet { max-width: 560px; }
+  }
+  /* ===== Responsive: Desktop (≥1024px) — 侧边栏 + 宽屏布局 ===== */
+  @media (min-width: 1024px) {
+    body { max-width: none; flex-direction: row; }
+
+    /* 桌面端底部没有 Tab 栏，提示条贴近底部居中 */
+    .offline-bar { bottom: 24px; }
+
+    /* ── 侧边导航（覆盖移动端 .tab-bar/.tab-item 样式） ── */
+    .tab-bar {
+      position: fixed; left: 0; top: 0; z-index: 20;
+      flex-direction: column; justify-content: flex-start; gap: 2px;
+      width: 232px; min-width: 232px;
+      /* 100vh 兜底：与 body 同理，NovaScale 这类内嵌浏览器会丢弃 dvh 声明，
+         声明被丢掉后侧边栏会退化成「按内容撑开」，底部留空 */
+      height: 100vh;
+      height: 100dvh;
+      padding: 24px 12px 20px;
+      background: rgba(255,255,255,0.78);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-top: none; border-right: 0.5px solid rgba(0,0,0,0.08);
+      box-shadow: none;
+    }
+    .tab-bar::before {
+      content: '班务日志';
+      display: block; font-size: 18px; font-weight: 700; letter-spacing: -0.3px;
+      padding: 4px 14px 24px; color: var(--text);
+    }
+    .tab-item {
+      flex: 0 0 auto; /* 关键：覆盖移动端 flex:1，否则导航项被拉成整屏高 */
+      flex-direction: row; align-items: center; gap: 12px;
+      width: 100%; height: 38px; padding: 0 14px;
+      border-radius: 9px; transition: background 0.12s;
+    }
+    .tab-item:hover { background: rgba(0,0,0,0.045); }
+    .tab-item svg { width: 20px; height: 20px; }
+    .tab-item span { font-size: 14px; font-weight: 500; color: var(--text); }
+    .tab-item.active { background: rgba(47,107,79,0.1); }
+    .tab-item.active svg { fill: var(--primary); }
+    .tab-item.active span { color: var(--primary); }
+
+    /* ── 内容区：让出侧边栏，居中限宽 ── */
+    .page { margin-left: 232px; flex: 1; }
+    .settings-overlay { left: 232px; }
+    .fab { right: 32px; bottom: 32px; }
+    .shortcut { display: block; }
+
+    /* ── 今日页：双栏卡片，卡片高度自适应 ── */
+    .today-page {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+      align-items: start;
+      width: 100%; /* flex 列容器里 margin:auto 会收缩到内容宽，必须显式 100% */
+      max-width: 1080px; margin: 0 auto; padding: 32px;
+    }
+    .today-header { grid-column: 1 / -1; margin-bottom: 4px; }
+    .birthday-banner { margin: 0; grid-column: 1 / -1; }
+    #todayWarnings { margin: 0; grid-column: 1 / -1; }
+    .today-stats { grid-column: 1 / -1; margin: 0; padding: 16px 20px; }
+    .today-stat .num { font-size: 24px; }
+    #todayTodoSection { margin: 0; grid-column: 1 / -1; }
+
+    /* ── 留痕页：左输入（吸顶）右时间线 ── */
+    #tracesPage { align-items: center; }
+    .traces-page-inner, .traces-actions, .traces-search, .category-tabs, .traces-content {
+      max-width: 1080px; width: 100%; margin-left: auto; margin-right: auto;
+    }
+    .traces-page-inner { padding: 24px 32px 0; }
+    .traces-actions { padding: 4px 32px 0; }
+    .traces-search { padding: 0 32px; }
+    .category-tabs { padding: 8px 32px 12px; }
+    .traces-content {
+      display: grid; grid-template-columns: 400px 1fr; gap: 20px;
+      align-items: start; padding: 0 32px;
+    }
+    .traces-input-area { position: sticky; top: 20px; }
+    .traces-input-area .input-card { margin: 0; }
+    .traces-input-area .save-feedback { margin: 12px 0 0; }
+    .traces-content .timeline-section { padding: 0; }
+
+    /* ── 学生页：左列表右详情（master-detail）。flex 容器是 #studentsPage，#studentsList 与 .student-detail 是它的两个子元素 ── */
+    #studentsPage {
+      flex-direction: row; gap: 20px; align-items: flex-start; justify-content: center;
+      padding: 32px;
+    }
+    #studentsPage .students-page { padding: 0; }
+    #studentsPage #studentsList { flex: 1; min-width: 0; max-width: 740px; }
+    #studentsPage .page-title-area { padding-top: 0; }
+    #studentsPage .student-detail {
+      display: block !important; flex: 0 0 400px;
+      position: sticky; top: 20px;
+      /* 与 .tab-bar 同理：100vh 兜底在前，dvh 在后 */
+      max-height: calc(100vh - 64px);
+      max-height: calc(100dvh - 64px); overflow-y: auto;
+      background: var(--card); border-radius: 14px; padding: 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    #studentsPage .student-detail .back-btn { display: none; }
+
+    /* ── 日常页：双栏 ── */
+    .daily-page {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+      align-items: start;
+      width: 100%;
+      max-width: 1080px; margin: 0 auto; padding: 32px;
+    }
+    .daily-page .page-title { grid-column: 1 / -1; padding-bottom: 0; }
+    .daily-stat-cards { grid-column: 1 / -1; margin-bottom: 0; }
+    #warningBanner { grid-column: 1 / -1; margin-bottom: 0; }
+
+    /* ── 通用 ── */
+    .student-grid { grid-template-columns: repeat(5, 1fr); gap: 14px; }
+    .page-title { font-size: 28px; }
+    .record-card { padding: 16px 20px; }
+    .input-card textarea { font-size: 16px; min-height: 120px; }
+    .modal-sheet { max-width: 600px; padding: 28px; }
+    .settings-panel { width: 380px; }
+    .record-card, .student-card, .action-card { transition: box-shadow 0.15s ease, transform 0.15s ease; }
+    .record-card:hover, .student-card:hover, .action-card:hover {
+      box-shadow: 0 4px 16px rgba(0,0,0,0.08); transform: translateY(-1px);
+    }
+  }
+
+/* 图标尺寸补充（第五轮） */
+.fab svg { width: 26px; height: 26px; }
+.timeline-empty .icon svg { width: 36px; height: 36px; }
+.upload-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+
+/* ===== 成绩分析（第三轮新增） ===== */
+.exam-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 0; border-bottom: 0.5px solid var(--bg); cursor: pointer;
+}
+.exam-item:last-child { border-bottom: none; }
+.exam-item .delete-btn {
+  background: none; border: none; color: var(--danger); font-size: 14px;
+  cursor: pointer; padding: 4px 8px; font-family: inherit;
+}
+.exam-subject-card {
+  background: var(--bg); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px;
+}
+.band-bar {
+  display: flex; height: 14px; border-radius: 7px; overflow: hidden;
+  margin-top: 8px; background: var(--line);
+}
+.band-seg { height: 100%; transition: width 0.2s; }
+.exam-table {
+  border-collapse: collapse; width: 100%; font-size: 13px; background: var(--card);
+}
+.exam-table th, .exam-table td {
+  padding: 8px 6px; text-align: center; border-bottom: 0.5px solid var(--bg);
+  white-space: nowrap;
+}
+.exam-table th { color: var(--text-2); font-weight: 500; font-size: 12px; }

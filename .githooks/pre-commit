@@ -1,0 +1,52 @@
+#!/bin/sh
+# 提交前检查：挡住密钥文件、学生数据文件和常见密钥字符串。
+#
+# 启用（克隆后执行一次，或 pnpm install 会自动做）：
+#   git config core.hooksPath .githooks
+#
+# 这只是最后一道便宜的门槛，不能替代人工检查：
+# 真实学生姓名、家长电话、住址这类内容仍可能在普通 .ts/.md 文件里。
+
+set -e
+
+bad_file=0
+list=$(mktemp "${TMPDIR:-/tmp}/banwu-hook-files.XXXXXX")
+git diff --cached --name-only --diff-filter=ACM > "$list"
+
+while IFS= read -r f; do
+  [ -z "$f" ] && continue
+  case "$f" in
+    .env.example) continue ;;
+    .env|.env.*|*.xlsx|*.xls|*.pem|*.key|*.p12|*.log|server.log|*/server.log)
+      echo "拒绝提交：敏感文件  $f" >&2
+      bad_file=1
+      continue ;;
+    原始记录/*|学生档案/*|班级档案/*|配置/*|请假记录/*|违纪记录/*|积分记录/*|成绩/*)
+      echo "拒绝提交：数据目录文件  $f" >&2
+      bad_file=1
+      continue ;;
+  esac
+done < "$list"
+rm -f "$list"
+
+if [ "$bad_file" -ne 0 ]; then
+  echo "" >&2
+  echo "请先 git restore --staged <文件> 把它移出暂存区；数据请放在 DATA_DIR。" >&2
+  exit 1
+fi
+
+# 常见密钥格式（只匹配足够长的值，避免把文档里的示例当成密钥）
+PAT='sk-[A-Za-z0-9_-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|^[[:space:]]*(DEEPSEEK_API_KEY|ACCESS_TOKEN|CLASSJOURNAL_TOKEN)[[:space:]]*=[[:space:]]*[^[:space:]#]+'
+scan=$(mktemp "${TMPDIR:-/tmp}/banwu-hook-scan.XXXXXX")
+
+if git grep --cached -nE "$PAT" -- . ':!.env.example' > "$scan" 2>/dev/null; then
+  echo "拒绝提交：暂存内容里检测到疑似密钥：" >&2
+  cat "$scan" >&2
+  echo "" >&2
+  echo "如果这是测试用的假值，请改成明显的占位符（如 fake-key），不要用长随机串。" >&2
+  rm -f "$scan"
+  exit 1
+fi
+rm -f "$scan"
+
+exit 0

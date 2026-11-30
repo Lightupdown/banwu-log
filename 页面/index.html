@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<!-- 应用是硬编码浅色（无深色模式）：声明 color-scheme 只影响浏览器自带的控件与画布底色，
+     防止 iOS 在系统深色模式下把日期选择器/键盘弹成深色，与浅色页面错位 -->
+<meta name="color-scheme" content="light">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="班务日志">
+<meta name="theme-color" content="#2F6B4F">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📒</text></svg>">
+<!-- PWA：iOS 加到主屏靠 apple-touch-icon（必须是 PNG，SVG 不认）；manifest 供安卓/桌面安装 -->
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>班务日志</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<!-- ==================== Today Page ==================== -->
+<div class="page active" id="todayPage">
+  <div class="today-page">
+    <div class="today-header">
+      <div>
+        <div class="today-date" id="todayDate"></div>
+        <div class="today-sub">
+          <span class="today-weekday" id="todayWeekday"></span>
+          <span class="today-class" id="todayClass">—</span>
+        </div>
+      </div>
+      <button class="settings-gear" onclick="toggleSettings()" aria-label="设置">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" fill="currentColor"/></svg>
+      </button>
+    </div>
+
+    <!-- 节假日倒计时（原先这里是高考倒计时；高一离高考太远，改成下一个假期） -->
+    <div id="holidayCard" style="display:none;background:var(--primary);color:var(--card);border-radius:14px;padding:14px 16px;margin-top:14px">
+      <div style="font-size:13px;opacity:0.85" id="holidayLabel">距离下一个假期</div>
+      <div style="font-size:26px;font-weight:700;line-height:1.2" id="holidayDays">—</div>
+      <div style="font-size:12px;opacity:0.85;margin-top:2px" id="holidaySub"></div>
+    </div>
+
+    <div class="birthday-banner" id="birthdayBanner">
+      <span class="icon">🎂</span>
+      <span id="birthdayText"></span>
+    </div>
+
+    <!-- Warnings -->
+    <div id="todayWarnings" style="display:none;background:var(--warn-soft);border-radius:14px;padding:14px 16px;margin-top:12px;font-size:14px;color:var(--warn);line-height:1.5"></div>
+
+    <!-- Stats -->
+    <div class="today-stats" id="todayStats">
+      <div class="today-stat"><div class="num" id="statTodayRecords">-</div><div class="label">今日记录</div></div>
+      <div class="today-stat"><div class="num" id="statWeekRecords">-</div><div class="label">本周记录</div></div>
+      <div class="today-stat"><div class="num" id="statRosterCount">-</div><div class="label">名单人数</div></div>
+    </div>
+
+    <!-- 今日课程 -->
+    <div style="margin-top:16px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <span style="font-size:15px;font-weight:600;color:var(--text-2)">今日课程</span>
+        <button class="link-btn" onclick="showTimetable()">编辑</button>
+      </div>
+      <div id="todayCourses"><div style="color:var(--text-2);text-align:center;padding:12px">暂无课程</div></div>
+    </div>
+
+    <!-- Todos -->
+    <div style="margin-top:16px" id="todayTodoSection">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <span style="font-size:15px;font-weight:600;color:var(--text-2)">待办事项</span>
+        <div style="display:flex;gap:6px">
+          <button class="icon-btn" onclick="startVoiceTodo()" title="语音输入" aria-label="语音输入"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>
+          <button onclick="addTodo()" style="display:inline-flex;align-items:center;gap:4px;background:var(--primary);color:var(--card);border:none;border-radius:12px;padding:5px 12px;font-size:13px;cursor:pointer;font-family:inherit"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>添加</button>
+        </div>
+      </div>
+      <div id="todayTodoList"><div style="color:var(--text-2);text-align:center;padding:16px">暂无待办</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== Daily Page ==================== -->
+<div class="page" id="dailyPage">
+  <div class="daily-page">
+    <div class="page-title">日常</div>
+
+    <div class="daily-stat-cards">
+      <div class="daily-stat-card warn"><div class="num" id="dailyLeaves">-</div><div class="label">今日请假</div></div>
+      <div class="daily-stat-card danger"><div class="num" id="dailyDisciplines">-</div><div class="label">违纪处理</div></div>
+      <div class="daily-stat-card good"><div class="num" id="dailyPoints">-</div><div class="label">今日积分</div></div>
+    </div>
+
+    <!-- Warnings -->
+    <div id="warningBanner" style="display:none;background:var(--warn-soft);border-radius:14px;padding:14px 16px;margin-bottom:14px;font-size:14px;color:var(--warn);line-height:1.5"></div>
+
+    <!-- Quick Record -->
+    <div style="background:var(--card);border-radius:14px;padding:14px;margin-bottom:14px;box-shadow:0 1px 2px rgba(0,0,0,0.04)">
+      <div style="font-size:14px;font-weight:600;color:var(--text-2);margin-bottom:8px">快捷记录</div>
+      <div id="quickStudentChips" style="display:flex;flex-wrap:wrap;gap:9px"></div>
+      <div style="display:flex;gap:6px;margin-bottom:8px;position:relative">
+        <input type="text" id="quickStudent" placeholder="选学生（可连续添加多人）" oninput="quickStudentAutocomplete()" style="flex:1;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:14px;font-family:inherit;outline:none;min-width:0">
+        <div class="autocomplete-list" id="quickStudentList"></div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:9px;margin-bottom:8px" id="quickTags">
+        <button onclick="quickRecord('举手积极','学习')" class="quick-tag">举手积极</button>
+        <button onclick="quickRecord('作业优秀','学习')" class="quick-tag">作业优秀</button>
+        <button onclick="quickRecord('上课走神','行为')" class="quick-tag">上课走神</button>
+        <button onclick="quickRecord('迟到','行为')" class="quick-tag">迟到</button>
+        <button onclick="quickRecord('助人为乐','社交')" class="quick-tag">助人为乐</button>
+        <button onclick="quickRecord('身体不适','健康')" class="quick-tag">身体不适</button>
+        <button onclick="quickRecord('课堂违纪','行为')" class="quick-tag">课堂违纪</button>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <input type="text" id="quickNote" placeholder="补充说明（选填）" style="flex:1;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:13px;font-family:inherit;outline:none">
+        <button onclick="submitQuickRecord()" style="padding:8px 16px;background:var(--primary);color:var(--card);border:none;border-radius:18px;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;white-space:nowrap">记录</button>
+      </div>
+      <div id="quickResult" style="margin-top:6px;font-size:13px;text-align:center"></div>
+    </div>
+
+    <div class="action-cards">
+      <div class="action-card" onclick="showLeaveForm()">
+        <div class="action-icon leave"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
+        <div><div class="action-label">记请假</div><div class="action-desc">记录原因、谁来接</div></div>
+      </div>
+      <div class="action-card" onclick="showDisciplineForm()">
+        <div class="action-icon discipline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+        <div><div class="action-label">记违纪</div><div class="action-desc">记录处理结果、签名</div></div>
+      </div>
+      <div class="action-card" onclick="showPointsForm()">
+        <div class="action-icon points"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+        <div><div class="action-label">加扣分</div><div class="action-desc">量化积分、常用项目点选</div></div>
+      </div>
+    </div>
+
+    <!-- Rules -->
+    <div style="margin-bottom:20px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <h3 style="font-size:15px;font-weight:600;color:var(--text-2)">规则设置</h3>
+        <button class="link-btn" onclick="showRulesForm()">编辑</button>
+      </div>
+      <div style="background:var(--card);border-radius:14px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,0.04);font-size:15px">
+        <span id="rulesDisplay">累计扣分 ≥ 10 时提醒跟进</span>
+        <span style="color:var(--text-2);margin-left:8px;font-size:13px" id="rulesStatus"></span>
+      </div>
+    </div>
+
+    <div class="daily-recent">
+      <h3>最近记录</h3>
+      <div id="dailyRecentRecords"><div class="timeline-empty"><p>暂无记录</p></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== Traces Page (was Record Page) ==================== -->
+<div class="page" id="tracesPage">
+  <div class="traces-actions">
+    <button onclick="showHiddenRecords()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>隐藏记录</button>
+    <button onclick="exportPDF()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>导出 PDF</button>
+  </div>
+  <div class="traces-page-inner">
+    <div class="page-title" id="greeting"></div>
+    <div class="page-subtitle">记一笔班里的事</div>
+  </div>
+
+  <div class="traces-search">
+    <input type="search" id="traceSearch" placeholder="搜索记录内容或学生姓名..." oninput="onTraceSearch(this.value)">
+  </div>
+
+  <div class="category-tabs" id="categoryTabs">
+    <button class="category-chip active" data-cat="全部">全部</button>
+    <button class="category-chip" data-cat="行为">行为</button>
+    <button class="category-chip" data-cat="学习">学习</button>
+    <button class="category-chip" data-cat="健康">健康</button>
+    <button class="category-chip" data-cat="社交">社交</button>
+    <button class="category-chip" data-cat="家庭">家庭</button>
+    <button class="category-chip" data-cat="安全教育">安全教育</button>
+    <button class="category-chip" data-cat="主题班会">主题班会</button>
+    <button class="category-chip" data-cat="学生谈话">学生谈话</button>
+    <button class="category-chip" data-cat="心理关注">心理关注</button>
+    <button class="category-chip" data-cat="家长沟通">家长沟通</button>
+    <button class="category-chip" data-cat="其他">其他</button>
+  </div>
+
+  <div class="traces-content">
+    <div class="traces-input-area">
+      <div class="input-card" id="inputCard">
+        <div class="autocomplete-wrap">
+          <div class="autocomplete-list" id="autocompleteList"></div>
+          <textarea id="input" placeholder="想到什么写什么..."></textarea>
+        </div>
+        <div class="photo-preview" id="photoPreview"></div>
+        <div class="input-meta">
+          <div class="input-meta-left">
+            <button class="photo-btn" id="photoBtn" onclick="triggerPhotoUpload()" aria-label="添加照片">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5" fill="currentColor" stroke="none"/><path d="M21 15l-5-5L5 21"/></svg>
+            </button>
+            <button class="photo-btn voice-btn" id="voiceBtn" onclick="startVoiceInput()" aria-label="语音输入" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>
+            <input type="file" id="photoInput" accept="image/*" multiple style="display:none" onchange="handlePhotoSelect(this)">
+            <span class="word-count" id="wordCount">0 字</span>
+          </div>
+          <button class="save-btn" id="saveBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            记录
+          </button>
+        </div>
+      </div>
+      <div class="save-feedback" id="feedback"></div>
+    </div>
+    <div class="timeline-section" id="timelineList"></div>
+  </div>
+</div>
+
+<!-- ==================== Students Page ==================== -->
+<div class="page" id="studentsPage">
+  <div class="students-page" id="studentsList">
+    <div class="page-title-area">
+      <div class="page-title">学生</div>
+      <div style="display:flex;gap:6px">
+        <button class="add-student-btn" onclick="showExams()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="20" x2="6" y2="14"/><line x1="12" y1="20" x2="12" y2="9"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="2" y1="20" x2="22" y2="20"/></svg>成绩分析</button>
+        <button class="add-student-btn" onclick="startBatchComment()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>批量生成评语</button>
+        <button class="add-student-btn" onclick="showAddStudent()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>添加</button>
+      </div>
+    </div>
+    <div class="search-box">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><line x1="16.5" y1="16.5" x2="21" y2="21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input type="text" id="studentSearch" placeholder="搜索姓名..." oninput="filterStudents()">
+    </div>
+    <div class="search-results-info" id="searchInfo" style="display:none"></div>
+    <div class="student-grid" id="studentGrid"></div>
+  </div>
+  <div class="student-detail" id="studentDetail">
+    <div style="display:flex;align-items:center;justify-content:center;height:200px;color:var(--text-2);font-size:15px;text-align:center">← 点击左侧学生<br>查看详细信息</div>
+  </div>
+</div>
+
+<!-- ==================== Settings Panel (slides in from right) ==================== -->
+<div class="settings-overlay" id="settingsOverlay" onclick="if(event.target===this) toggleSettings()">
+  <div class="settings-panel" id="settingsPanel">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3>设置</h3>
+      <button class="icon-close" onclick="toggleSettings()" aria-label="关闭设置">&times;</button>
+    </div>
+
+    <div class="settings-group">
+      <div class="settings-item" onclick="showClassInfoEdit()">
+        <span class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>班级信息</span>
+        <span class="value" id="settingsClassName">未设置</span>
+        <span class="arrow">›</span>
+      </div>
+    </div>
+
+    <div class="settings-group">
+      <div class="settings-item" onclick="showRosterList()">
+        <span class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>查看学生名单</span>
+        <span class="value" id="rosterCountHint"></span>
+        <span class="arrow">›</span>
+      </div>
+      <div class="settings-item" onclick="showExcelUpload()">
+        <span class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>从 Excel 导入</span>
+        <span class="arrow">›</span>
+      </div>
+      <div class="settings-item" onclick="showBatchAdd()">
+        <span class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>批量添加学生</span>
+        <span class="arrow">›</span>
+      </div>
+    </div>
+
+    <div class="settings-group">
+      <div class="settings-item" onclick="toggleAutoTodo()">
+        <span class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 6.4L21 9.6l-4.8 4.4L17.6 21 12 17.6 6.4 21l1.4-7-4.8-4.4 6.6-1.2z"/></svg>记录后自动生成待办</span>
+        <span class="value" id="settingsAutoTodo">读取中…</span>
+      </div>
+    </div>
+
+    <div class="settings-group">
+      <div class="settings-item" onclick="exportData()">
+        <span class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>导出全部记录</span>
+        <span class="arrow">›</span>
+      </div>
+    </div>
+    <div class="settings-group">
+      <div class="settings-item">
+        <span class="label">关于</span>
+        <span class="value">v3.0</span>
+        <span class="arrow">›</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== Modals ==================== -->
+
+<!-- Class Info Edit Modal -->
+<div class="modal-overlay" id="classInfoModal">
+  <div class="modal-sheet">
+    <h3>班级信息</h3>
+    <div class="form-field"><label>班级名称</label><input type="text" id="classInfoName" placeholder="如：高二3班"></div>
+    <div class="form-field"><label>年级</label><input type="text" id="classInfoGrade" placeholder="如：高二"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeClassInfoModal()">取消</button>
+      <button class="btn-save" onclick="saveClassInfo()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Roster List Modal -->
+<div class="modal-overlay" id="rosterModal">
+  <div class="modal-sheet" style="max-height:80vh">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <h3 style="margin:0">学生名单</h3>
+      <button class="icon-close" onclick="closeRosterModal()" aria-label="关闭">&times;</button>
+    </div>
+    <div id="rosterListContent" style="max-height:55vh;overflow-y:auto"></div>
+  </div>
+</div>
+
+<!-- Excel Upload Modal -->
+<div class="modal-overlay" id="excelModal">
+  <div class="modal-sheet">
+    <h3>从 Excel 导入</h3>
+    <p style="font-size:14px;color:var(--text-2);margin-bottom:16px">支持 .xlsx / .xls 文件，表格需包含"姓名"列。导入会覆盖现有名单。</p>
+    <input type="file" id="excelFile" accept=".xlsx,.xls" style="display:none" onchange="handleExcelFile(this)">
+    <button class="upload-btn" onclick="document.getElementById('excelFile').click()">选择文件</button>
+    <div id="excelResult" style="margin-top:12px;font-size:14px"></div>
+    <button class="btn-cancel" style="width:100%;margin-top:12px;padding:12px;border-radius:12px;border:none;font-size:16px;cursor:pointer;background:var(--bg)" onclick="closeExcelModal()">关闭</button>
+  </div>
+</div>
+
+<!-- Batch Add Modal -->
+<div class="modal-overlay" id="batchModal">
+  <div class="modal-sheet">
+    <h3>批量添加学生</h3>
+    <p style="font-size:14px;color:var(--text-2);margin-bottom:12px">每行一个名字，或用逗号分隔</p>
+    <textarea id="batchInput" placeholder="张三&#10;李四&#10;王五" style="width:100%;min-height:150px;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;font-family:inherit;resize:none;outline:none"></textarea>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeBatchModal()">取消</button>
+      <button class="btn-save" onclick="submitBatch()">添加</button>
+    </div>
+    <div id="batchResult" style="margin-top:8px;font-size:14px;text-align:center"></div>
+  </div>
+</div>
+
+<!-- Edit Record Modal -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal-sheet">
+    <textarea id="editInput"></textarea>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeEdit()">取消</button>
+      <button class="btn-save" onclick="saveEdit()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Student Info Modal -->
+<div class="modal-overlay" id="editStudentModal">
+  <div class="modal-sheet">
+    <h3 id="editStudentTitle">编辑学生</h3>
+    <div class="form-field"><label>中考准考证号</label><input type="text" id="editStudentId" placeholder="中考准考证号"></div>
+    <div class="form-field"><label>性别</label><select id="editStudentGender"><option value="">—</option><option value="男">男</option><option value="女">女</option></select></div>
+    <div class="form-field"><label>生日</label><input type="text" id="editStudentBirthday" placeholder="MM-DD，如 03-15（用于生日提醒）"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeEditStudent()">取消</button>
+      <button class="btn-save" onclick="saveEditStudent()">保存</button>
+    </div>
+    <div id="editStudentResult" style="margin-top:8px;font-size:14px;text-align:center"></div>
+  </div>
+</div>
+
+<!-- Add Student Modal -->
+<div class="modal-overlay" id="addStudentModal">
+  <div class="modal-sheet">
+    <h3>添加学生</h3>
+    <div class="form-field"><label>姓名 *</label><input type="text" id="addStudentName" placeholder="学生姓名"></div>
+    <div class="form-field"><label>中考准考证号</label><input type="text" id="addStudentId" placeholder="中考准考证号"></div>
+    <div class="form-field"><label>性别</label><select id="addStudentGender"><option value="">—</option><option value="男">男</option><option value="女">女</option></select></div>
+    <div class="form-field"><label>生日（用于生日提醒）</label><input type="date" id="addStudentBirthday"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeAddStudent()">取消</button>
+      <button class="btn-save" onclick="submitAddStudent()">添加</button>
+    </div>
+    <div id="addStudentResult" style="margin-top:8px;font-size:14px;text-align:center"></div>
+  </div>
+</div>
+
+<button class="fab" id="fabBtn" style="display:none" onclick="document.getElementById('inputCard').scrollIntoView({behavior:'smooth'});document.getElementById('input').focus()" title="记一笔"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+
+<!-- Leave Modal -->
+<div class="modal-overlay" id="leaveModal">
+  <div class="modal-sheet">
+    <h3>记请假</h3>
+    <div class="form-field"><label>学生 *</label>
+      <input type="text" id="leaveStudent" placeholder="输入学生姓名" oninput="studentAutocomplete('leaveStudent','leaveStudentList')">
+      <div class="autocomplete-list" id="leaveStudentList"></div>
+    </div>
+    <div class="form-field"><label>请假原因</label><input type="text" id="leaveReason" placeholder="如：病假、事假"></div>
+    <div class="form-field"><label>谁来接（选填）</label><input type="text" id="leavePickup" placeholder="如：家长、自行离校"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeLeaveForm()">取消</button>
+      <button class="btn-save" onclick="submitLeave()">保存</button>
+    </div>
+    <div id="leaveResult" style="margin-top:8px;font-size:14px;text-align:center"></div>
+  </div>
+</div>
+
+<!-- Discipline Modal -->
+<div class="modal-overlay" id="disciplineModal">
+  <div class="modal-sheet">
+    <h3>记违纪</h3>
+    <div class="form-field"><label>学生 *</label>
+      <input type="text" id="disciplineStudent" placeholder="输入学生姓名" oninput="studentAutocomplete('disciplineStudent','disciplineStudentList')">
+      <div class="autocomplete-list" id="disciplineStudentList"></div>
+    </div>
+    <div class="form-field"><label>违纪事项</label><input type="text" id="disciplineIssue" placeholder="如：上课玩手机"></div>
+    <div class="form-field"><label>处理结果</label><input type="text" id="disciplineResult" placeholder="如：口头警告、通知家长"></div>
+    <div class="form-field"><label>附件照片（情况说明等）</label>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button onclick="triggerDiscPhoto()" style="display:inline-flex;align-items:center;gap:6px;padding:8px 16px;background:var(--bg);border:1px dashed var(--text-2);border-radius:10px;font-size:14px;cursor:pointer;font-family:inherit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>拍照/选图</button>
+        <input type="file" id="discPhotoInput" accept="image/*" multiple style="display:none" onchange="handleDiscPhotoSelect(this)">
+        <span style="font-size:13px;color:var(--text-2)" id="discPhotoCount"></span>
+      </div>
+      <div id="discPhotoPreview" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"></div>
+    </div>
+    <div class="form-field"><label>签名（手写）</label>
+      <canvas id="signatureCanvas" width="280" height="100" style="border:1px solid var(--line);border-radius:10px;width:100%;touch-action:none;background:var(--bg)"></canvas>
+      <button class="link-btn link-danger link-clear" onclick="clearSignature()">清除</button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeDisciplineForm()">取消</button>
+      <button class="btn-save" onclick="submitDiscipline()">保存</button>
+    </div>
+    <div id="disciplStatus" style="margin-top:8px;font-size:14px;text-align:center"></div>
+  </div>
+</div>
+
+<!-- Points Modal -->
+<div class="modal-overlay" id="pointsModal">
+  <div class="modal-sheet">
+    <h3>加扣分</h3>
+    <div class="form-field"><label>学生 *</label>
+      <input type="text" id="pointsStudent" placeholder="输入学生姓名" oninput="studentAutocomplete('pointsStudent','pointsStudentList')">
+      <div class="autocomplete-list" id="pointsStudentList"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:14px">
+      <button onclick="setPointsType('deduct')" id="ptsDeductBtn" style="flex:1;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:10px;border-radius:10px;border:2px solid var(--line);background:var(--card);font-size:15px;cursor:pointer;font-family:inherit"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>扣分</button>
+      <button onclick="setPointsType('add')" id="ptsAddBtn" style="flex:1;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:10px;border-radius:10px;border:2px solid var(--line);background:var(--card);font-size:15px;cursor:pointer;font-family:inherit"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>加分</button>
+    </div>
+    <div style="margin-bottom:14px">
+      <label style="font-size:14px;color:var(--text-2);display:block;margin-bottom:6px">常用项目</label>
+      <div style="display:flex;flex-wrap:wrap;gap:6px" id="presetPoints"></div>
+      <div class="form-field" style="margin-top:10px"><label>自定义分值/原因</label>
+        <div style="display:flex;gap:6px"><input type="number" id="pointsValue" placeholder="分值" style="width:80px;padding:8px;border:1px solid var(--line);border-radius:10px;font-size:15px"><input type="text" id="pointsReason" placeholder="原因" style="flex:1;padding:8px;border:1px solid var(--line);border-radius:10px;font-size:15px"></div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closePointsForm()">取消</button>
+      <button class="btn-save" onclick="submitPoints()">确认</button>
+    </div>
+    <div id="pointsResult" style="margin-top:8px;font-size:14px;text-align:center"></div>
+  </div>
+</div>
+
+<!-- Rules Modal -->
+<div class="modal-overlay" id="rulesModal">
+  <div class="modal-sheet">
+    <h3>积分规则设置</h3>
+    <div class="form-field"><label>扣分预警阈值</label><input type="number" id="rulesThreshold" placeholder="10" min="1"></div>
+    <div class="form-field"><label>启用预警</label>
+      <select id="rulesEnabled"><option value="true">开启</option><option value="false">关闭</option></select>
+    </div>
+    <div class="form-field"><label>扣分常用项目（每行：项目,分值）</label>
+      <textarea id="rulesPresetsDeduct" rows="5" placeholder="迟到,2&#10;未交作业,1" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:14px;font-family:inherit;resize:none;outline:none;box-sizing:border-box"></textarea>
+    </div>
+    <div class="form-field"><label>加分常用项目（每行：项目,分值）</label>
+      <textarea id="rulesPresetsAdd" rows="5" placeholder="作业优秀,2&#10;课堂积极,1" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:14px;font-family:inherit;resize:none;outline:none;box-sizing:border-box"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeRulesForm()">取消</button>
+      <button class="btn-save" onclick="saveRules()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Exam Analysis Modal -->
+<div class="modal-overlay" id="examModal">
+  <div class="modal-sheet" style="max-height:85vh">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <h3 style="margin:0" id="examModalTitle">成绩分析</h3>
+      <button class="icon-close" onclick="closeExams()" aria-label="关闭">&times;</button>
+    </div>
+    <div id="examContent" style="max-height:70vh;overflow-y:auto"></div>
+  </div>
+</div>
+
+<!-- Batch Comment Modal -->
+<div class="modal-overlay" id="batchCommentModal">
+  <div class="modal-sheet" style="max-height:80vh">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <h3 style="margin:0">批量生成评语</h3>
+      <button class="icon-close" onclick="closeBatchComment()" aria-label="关闭">&times;</button>
+    </div>
+    <div id="batchCommentContent" style="max-height:65vh;overflow-y:auto"></div>
+  </div>
+</div>
+
+<!-- Timetable Modal -->
+<div class="modal-overlay" id="timetableModal">
+  <div class="modal-sheet">
+    <h3>今日课程</h3>
+    <div id="timetableRows" style="max-height:45vh;overflow-y:auto;margin-bottom:10px"></div>
+    <div style="display:flex;gap:6px;align-items:center">
+      <input type="number" id="ttPeriod" placeholder="节次" min="1" style="width:70px;padding:8px;border:1px solid var(--line);border-radius:10px;font-size:14px;font-family:inherit;box-sizing:border-box">
+      <input type="text" id="ttSubject" placeholder="科目/事项" style="flex:1;padding:8px;border:1px solid var(--line);border-radius:10px;font-size:14px;font-family:inherit;min-width:0">
+      <input type="text" id="ttClass" placeholder="班级(选填)" style="width:110px;padding:8px;border:1px solid var(--line);border-radius:10px;font-size:14px;font-family:inherit;box-sizing:border-box">
+    </div>
+    <button onclick="addTimetableRow()" style="width:100%;margin-top:8px;padding:10px;background:var(--bg);color:var(--primary);border:none;border-radius:12px;font-size:14px;cursor:pointer;font-family:inherit">+ 添加一节</button>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeTimetable()">取消</button>
+      <button class="btn-save" onclick="saveTimetable()">保存</button>
+    </div>
+    <div id="timetableResult" style="margin-top:8px;font-size:14px;text-align:center"></div>
+  </div>
+</div>
+
+<!-- Hidden Records Modal -->
+<div class="modal-overlay" id="hiddenRecordsModal">
+  <div class="modal-sheet" style="max-height:80vh">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <h3 style="margin:0">隐藏记录</h3>
+      <button class="icon-close" onclick="closeHiddenRecords()" aria-label="关闭">&times;</button>
+    </div>
+    <div id="hiddenRecordsList" style="max-height:60vh;overflow-y:auto"></div>
+  </div>
+</div>
+
+<!-- Todo Input Modal -->
+
+<div class="modal-overlay" id="todoModal">
+  <div class="modal-sheet">
+    <h3>添加待办</h3>
+    <div class="form-field"><label>待办内容</label><input type="text" id="todoInput" placeholder="输入待办事项"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeTodoModal()">取消</button>
+      <button class="btn-save" onclick="submitTodo()">添加</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== Tab Bar ==================== -->
+<div class="tab-bar" id="tabBar">
+  <div class="tab-item active" data-tab="today">
+    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="3" y1="10" x2="21" y2="10" stroke="currentColor" stroke-width="1.5"/><line x1="8" y1="2" x2="8" y2="6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="16" y1="2" x2="16" y2="6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    <span>今日</span>
+  </div>
+  <div class="tab-item" data-tab="daily">
+    <svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="19" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="8" y1="10" x2="16" y2="10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="8" y1="14" x2="14" y2="14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    <span>日常</span>
+  </div>
+  <div class="tab-item" data-tab="traces">
+    <svg viewBox="0 0 24 24"><path d="M6 2h8l5 5v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="1.5"/><polyline points="14 2 14 8 19 8" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+    <span>留痕</span>
+  </div>
+  <div class="tab-item" data-tab="students">
+    <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="9" cy="7" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+    <span>学生</span>
+  </div>
+</div>
+
+<div class="shortcut"><kbd>⌘</kbd>+<kbd>Enter</kbd> 保存</div>
+
+<!-- 离线/待同步提示条（默认隐藏，由 js/offline.js 控制） -->
+<div class="offline-bar" id="offlineBar"></div>
+
+<!-- 学生档案打印视图（仅打印时可见） -->
+<div id="printView"></div>
+
+<script src="js/core.js"></script>
+<script src="js/today.js"></script>
+<script src="js/record.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/traces.js"></script>
+<script src="js/students.js"></script>
+<script src="js/daily.js"></script>
+<script src="js/offline.js"></script>
+<script src="js/init.js"></script>
+</body>
+</html>

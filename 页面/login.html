@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2F6B4F">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>班务日志 · 登录</title>
+<!--
+  只在服务端设了 ACCESS_TOKEN 时才用得上；没设的话访问任何页面都不会跳到这里。
+  样式刻意内联：登录页不该依赖 app.css（它以后可能变），而且它必须能独立显示。
+-->
+<style>
+  :root { --primary: #2F6B4F; --primary-dark: #24573F; --bg: #F4F6F4; --text: #1C1C1E;
+          --text-2: #6E726E; --line: #E3E8E3; --danger: #C2493D; }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    min-height: 100dvh; display: flex; align-items: center; justify-content: center;
+    background: var(--bg); color: var(--text); padding: 24px;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .card {
+    width: 100%; max-width: 360px; background: #fff; border-radius: 18px;
+    padding: 32px 24px; box-shadow: 0 8px 32px rgba(0,0,0,0.08); text-align: center;
+  }
+  .logo {
+    width: 72px; height: 72px; border-radius: 18px; margin: 0 auto 16px;
+    background: linear-gradient(180deg, #35755A, var(--primary-dark));
+    color: #fff; font-size: 40px; font-weight: 500; line-height: 72px;
+  }
+  h1 { font-size: 19px; font-weight: 600; margin-bottom: 4px; }
+  .sub { font-size: 13px; color: var(--text-2); margin-bottom: 24px; }
+  input {
+    width: 100%; padding: 14px 16px; font-size: 16px;   /* 16px 以下 iOS 会自动放大页面 */
+    border: 1px solid var(--line); border-radius: 12px; background: var(--bg);
+    color: var(--text); font-family: inherit; outline: none; transition: border-color 0.15s;
+  }
+  input:focus { border-color: var(--primary); background: #fff; }
+  button {
+    width: 100%; margin-top: 14px; padding: 14px; font-size: 16px; font-weight: 600;
+    border: none; border-radius: 12px; background: var(--primary); color: #fff;
+    font-family: inherit; cursor: pointer; transition: background 0.15s;
+  }
+  button:active { background: var(--primary-dark); }
+  button:disabled { opacity: 0.6; cursor: default; }
+  .err { color: var(--danger); font-size: 13px; margin-top: 12px; min-height: 18px; }
+  .hint { font-size: 12px; color: var(--text-2); margin-top: 20px; line-height: 1.6; }
+</style>
+</head>
+<body>
+  <form class="card" id="form">
+    <div class="logo">班</div>
+    <h1>班务日志</h1>
+    <div class="sub">请输入访问口令</div>
+    <input type="password" id="token" placeholder="口令" autocomplete="current-password"
+           autocapitalize="off" autocorrect="off" spellcheck="false">
+    <button type="submit" id="btn">进入</button>
+    <div class="err" id="err"></div>
+    <div class="hint">口令由服务端的 <code>ACCESS_TOKEN</code> 环境变量设置。<br>登录一次后，这台设备一年内不用再输。</div>
+  </form>
+
+<script>
+  const form = document.getElementById('form');
+  const input = document.getElementById('token');
+  const btn = document.getElementById('btn');
+  const err = document.getElementById('err');
+  input.focus();
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const token = input.value.trim();
+    if (!token) return;
+    btn.disabled = true;
+    err.textContent = '';
+    try {
+      const resp = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token }),
+      });
+      if (resp.ok) {
+        // 用 replace 而不是 href：别让「返回」又退回登录页
+        location.replace('/');
+        return;
+      }
+      const data = await resp.json().catch(() => ({}));
+      err.textContent = data.error || '登录失败';
+      input.select();
+    } catch {
+      err.textContent = '连不上服务器，检查是否在同一网络';
+    } finally {
+      btn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
